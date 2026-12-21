@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Train Your Brain — Sequence Ring Game</title>
+  <style>
+    :root {
+      --bg-deep: #06152e;
+      --bg-mid: #0a2247;
+      --card-bg: #0e254a;
+      --card-border: rgba(120, 175, 255, 0.16);
+      --text-main: #f0f5ff;
+      --text-muted: #93afd9;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.4);
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #113060 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 14px 18px;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+
+    .title {
+      margin: 2px 0 8px;
+      font-size: clamp(1.45rem, 5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #bfd6f6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Status HUD */
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      background: rgba(14, 37, 74, 0.78);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-box.right {
+      align-items: flex-end;
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .hud-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .next-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #7dd3fc;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-width: 72px;
+      width: fit-content;
+    }
+
+    .timer-display {
+      font-size: clamp(1.45rem, 4.5vw, 1.9rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: -2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #4ade80);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    /* Board Card */
+    .board-card {
+      position: relative;
+      width: min(92vw, 500px);
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 50%, #152e5c 0%, #0d2246 65%, #0b1c3a 100%);
+      border-radius: 26px;
+      border: 1px solid rgba(145, 190, 255, 0.18);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.48),
+        inset 0 0 40px rgba(32, 74, 145, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    svg#gameBoard {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .num-node {
+      cursor: pointer;
+    }
+
+    .num-hit {
+      fill: transparent;
+    }
+
+    .num-halo {
+      fill: transparent;
+      transition: fill 0.18s ease, stroke 0.18s ease;
+    }
+
+    .num-node:hover .num-halo {
+      fill: rgba(255, 255, 255, 0.08);
+    }
+
+    .num-label {
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .num-node.done {
+      pointer-events: none;
+    }
+
+    .num-node.done .num-label {
+      opacity: 0.18;
+    }
+
+    .num-node.done .num-halo {
+      fill: rgba(34, 197, 94, 0.12);
+      stroke: rgba(74, 222, 128, 0.25);
+      stroke-width: 1.5;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-5px, 0); }
+      50% { transform: translate(5px, 0); }
+      75% { transform: translate(-4px, 0); }
+    }
+
+    .shake {
+      animation: wrongShake 0.28s ease;
+    }
+
+    @keyframes popBurst {
+      0% { transform: scale(0.7); opacity: 0.95; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .burst-ring {
+      fill: none;
+      stroke: #4ade80;
+      stroke-width: 3;
+      pointer-events: none;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: popBurst 0.45s ease-out forwards;
+    }
+
+    /* Setup / Ready Overlay */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 20, 44, 0.84);
+      backdrop-filter: blur(7px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      text-align: center;
+      z-index: 10;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(15, 38, 76, 0.95);
+      border: 1px solid rgba(140, 190, 255, 0.25);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .overlay h2 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .overlay p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .preset-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      color: #05203c;
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .custom-target-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .custom-target-row label {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .custom-input {
+      width: 78px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(140, 190, 255, 0.35);
+      background: rgba(6, 21, 46, 0.85);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    .custom-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .speed-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-right: 4px;
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Win Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .stat-tile {
+      background: rgba(6, 21, 46, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-tile .val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-tile .lbl {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .best-badge {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    /* Footer Controls */
+    .controls-bar {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sec-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(140, 190, 255, 0.22);
+      background: rgba(14, 37, 74, 0.8);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .sec-btn:hover {
+      background: rgba(30, 64, 120, 0.85);
+    }
+
+    .sec-btn:active {
+      transform: scale(0.97);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .best-text {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app">
+    <div class="header">
+      <h1 class="title">Train Your Brain</h1>
+      <div class="hud">
+        <div class="hud-box">
+          <span class="hud-label">Next</span>
+          <span class="next-pill" id="nextDisplay">1</span>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">00:00.0</div>
+
+        <div class="hud-box right">
+          <span class="hud-label">Progress</span>
+          <span class="hud-value" id="progressDisplay">0 / 40</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-track" style="max-width:500px;">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="board-card">
+      <svg id="gameBoard" viewBox="0 0 600 600" aria-label="Number sequence ring board"></svg>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <h2>Select Target (1 to X)</h2>
+          <p>Tap numbers in order from <strong>1</strong> to <strong>X</strong>. Center <strong>1</strong> stays still while outer rings alternate clockwise &amp; counter-clockwise!</p>
+
+          <div class="preset-row" id="presetRow">
+            <button class="chip-btn" data-val="15">15</button>
+            <button class="chip-btn" data-val="25">25</button>
+            <button class="chip-btn active" data-val="40">40</button>
+            <button class="chip-btn" data-val="60">60</button>
+          </div>
+
+          <div class="custom-target-row">
+            <label for="targetInput">Custom X (5–90):</label>
+            <input class="custom-input" id="targetInput" type="number" min="5" max="90" value="40" />
+          </div>
+
+          <div class="speed-row" id="speedRow">
+            <span class="speed-label">Speed:</span>
+            <button class="chip-btn" data-speed="0.55">Chill</button>
+            <button class="chip-btn active" data-speed="1">Normal</button>
+            <button class="chip-btn" data-speed="1.75">Turbo</button>
+          </div>
+
+          <button class="primary-btn" id="startBtn">Start Game</button>
+        </div>
+      </div>
+
+      <!-- Win Overlay -->
+      <div class="overlay hidden" id="winOverlay">
+        <div class="overlay-card">
+          <div class="best-badge hidden" id="newBestBadge">NEW PERSONAL BEST!</div>
+          <h2>Sequence Complete!</h2>
+          <p id="winSubtitle">You cleared 1 to 40!</p>
+
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="val" id="finalTime">00:00.0</div>
+              <div class="lbl">Time</div>
+            </div>
+            <div class="stat-tile">
+              <div class="val" id="finalMistakes">0</div>
+              <div class="lbl">Mistakes</div>
+            </div>
+            <div class="stat-tile">
+              <div class="val" id="finalAvg">0.00s</div>
+              <div class="lbl">Avg / Num</div>
+            </div>
+          </div>
+
+          <button class="primary-btn" id="playAgainBtn">Reset &amp; Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button class="sec-btn" id="resetBtn" title="Reset Game">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        Reset
+      </button>
+
+      <div class="best-text" id="bestDisplay">Best (40): --</div>
+
+      <button class="sec-btn icon-btn" id="muteBtn" aria-label="Toggle sound" title="Toggle sound">
+        <svg id="soundOnIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" class="hidden" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const CX = 300;
+      const CY = 300;
+      const CENTER_R = 46;
+      const MAX_R = 282;
+
+      // DOM elements
+      const svg = document.getElementById("gameBoard");
+      const startOverlay = document.getElementById("startOverlay");
+      const winOverlay = document.getElementById("winOverlay");
+      const targetInput = document.getElementById("targetInput");
+      const presetRow = document.getElementById("presetRow");
+      const speedRow = document.getElementById("speedRow");
+      const startBtn = document.getElementById("startBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const soundOnIcon = document.getElementById("soundOnIcon");
+      const soundOffIcon = document.getElementById("soundOffIcon");
+
+      const nextDisplay = document.getElementById("nextDisplay");
+      const timerDisplay = document.getElementById("timerDisplay");
+      const progressDisplay = document.getElementById("progressDisplay");
+      const progressFill = document.getElementById("progressFill");
+      const bestDisplay = document.getElementById("bestDisplay");
+
+      const winSubtitle = document.getElementById("winSubtitle");
+      const finalTimeEl = document.getElementById("finalTime");
+      const finalMistakesEl = document.getElementById("finalMistakes");
+      const finalAvgEl = document.getElementById("finalAvg");
+      const newBestBadge = document.getElementById("newBestBadge");
+
+      // Game State
+      let targetX = 40;
+      let speedMultiplier = 1;
+      let nextNum = 1;
+      let mistakes = 0;
+      let gameState = "idle"; // idle | playing | won
+      let startTime = 0;
+      let elapsedMs = 0;
+      let muted = false;
+      let audioCtx = null;
+
+      // Ring data for animation
+      let rings = []; // { radius, dir, speed, angle, items: [{ num, baseAngle, node }] }
+      let lastFrameTime = performance.now();
+
+      // Color accents matching the photo (1: red, 2: blue, 3: yellow, 4: red, 5: blue, 6: yellow)
+      function getNumberColor(num) {
+        if (num === 1 || num === 4) return "#ef4444";
+        if (num === 2 || num === 5) return "#3b82f6";
+        if (num === 3 || num === 6) return "#eab308";
+        return "#f8fafc";
+      }
+
+      // Audio Synthesizer (zero external files)
+      function ensureAudio() {
+        if (muted) return null;
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playSuccessTone(num) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        // Gentle ascending pentatonic pitch
+        const scaleStep = (num - 1) % 12;
+        const freq = 340 * Math.pow(2, scaleStep / 16);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.22, now + 0.09);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function playErrorTone() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(175, now);
+        osc.frequency.linearRampToValueAtTime(125, now + 0.14);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      function playWinFanfare() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.09;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        });
+      }
+
+      // Helpers
+      function formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const secs = String(totalSec % 60).padStart(2, "0");
+        const tenths = Math.floor((ms % 1000) / 100);
+        return `${mins}:${secs}.${tenths}`;
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function getBestKey(x) {
+        return `tyb_best_time_${x}`;
+      }
+
+      function updateBestDisplay() {
+        const saved = localStorage.getItem(getBestKey(targetX));
+        bestDisplay.textContent = saved
+          ? `Best (${targetX}): ${formatTime(Number(saved))}`
+          : `Best (${targetX}): --`;
+      }
+
+      // Compute balanced ring capacities for 2..X
+      function computeRingCounts(totalX) {
+        const remaining = totalX - 1;
+        let numRings = 1;
+        if (remaining > 60) numRings = 5;
+        else if (remaining > 36) numRings = 4;
+        else if (remaining > 18) numRings = 3;
+        else if (remaining > 6) numRings = 2;
+
+        const weights = [6, 12, 18, 24, 30].slice(0, numRings);
+        const weightSum = weights.reduce((a, b) => a + b, 0);
+
+        const counts = [];
+        let assigned = 0;
+        for (let i = 0; i < numRings - 1; i++) {
+          const c = Math.max(3, Math.round((remaining * weights[i]) / weightSum));
+          counts.push(c);
+          assigned += c;
+        }
+        counts.push(remaining - assigned);
+        return counts;
+      }
+
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function spawnBurst(x, y) {
+        const burst = createSvgEl("circle", {
+          cx: x,
+          cy: y,
+          r: 18,
+          class: "burst-ring"
+        });
+        svg.appendChild(burst);
+        setTimeout(() => burst.remove(), 460);
+      }
+
+      // Build Board
+      function buildBoard() {
+        svg.innerHTML = "";
+        rings = [];
+
+        const counts = computeRingCounts(targetX);
+        const numRings = counts.length;
+        const ringWidth = (MAX_R - CENTER_R) / numRings;
+
+        // Layer 1: Concentric ring backgrounds and crisp borders (from outer to inner)
+        const bgGroup = createSvgEl("g");
+        for (let rIdx = numRings - 1; rIdx >= 0; rIdx--) {
+          const outerR = CENTER_R + (rIdx + 1) * ringWidth;
+          const fillAlpha = rIdx % 2 === 0 ? 0.055 : 0.02;
+          bgGroup.appendChild(
+            createSvgEl("circle", {
+              cx: CX,
+              cy: CY,
+              r: outerR,
+              fill: `rgba(130, 175, 255, ${fillAlpha})`,
+              stroke: "rgba(255, 255, 255, 0.36)",
+              "stroke-width": rIdx === numRings - 1 ? "2" : "1.4"
+            })
+          );
+        }
+
+        // Center stationary circle
+        bgGroup.appendChild(
+          createSvgEl("circle", {
+            cx: CX,
+            cy: CY,
+            r: CENTER_R,
+            fill: "rgba(92, 118, 200, 0.2)",
+            stroke: "rgba(255, 255, 255, 0.42)",
+            "stroke-width": "1.6"
+          })
+        );
+        svg.appendChild(bgGroup);
+
+        // Layer 2: Numbers
+        const numbersGroup = createSvgEl("g");
+        svg.appendChild(numbersGroup);
+
+        // Stationary Center Number 1
+        const centerNode = createNumberNode(1, 34, 24);
+        centerNode.setAttribute("transform", `translate(${CX}, ${CY})`);
+        numbersGroup.appendChild(centerNode);
+
+        // Shuffled numbers 2..X
+        const pool = [];
+        for (let n = 2; n <= targetX; n++) pool.push(n);
+        shuffleArray(pool);
+
+        const fontSize = numRings >= 5 ? 19 : numRings === 4 ? 22 : numRings === 3 ? 25 : 28;
+        const hitRadius = Math.min(24, ringWidth * 0.42);
+
+        let poolIdx = 0;
+        for (let rIdx = 0; rIdx < numRings; rIdx++) {
+          const count = counts[rIdx];
+          const midR = CENTER_R + (rIdx + 0.5) * ringWidth;
+          // Ring 0 (next to center) = clockwise (+1), Ring 1 = counter-clockwise (-1), etc.
+          const dir = rIdx % 2 === 0 ? 1 : -1;
+          // Slightly varied angular speeds (rad/sec) so rings feel dynamic
+          const baseSpeed = 0.34 - rIdx * 0.04;
+          const ringObj = {
+            radius: midR,
+            dir,
+            speed: Math.max(0.14, baseSpeed),
+            angle: Math.random() * Math.PI * 2,
+            items: []
+          };
+
+          for (let i = 0; i < count; i++) {
+            const num = pool[poolIdx++];
+            const baseAngle = (i / count) * Math.PI * 2;
+            const node = createNumberNode(num, fontSize, hitRadius);
+            numbersGroup.appendChild(node);
+            ringObj.items.push({ num, baseAngle, node });
+          }
+
+          rings.push(ringObj);
+        }
+
+        positionAllRingItems();
+      }
+
+      function createNumberNode(num, fontSize, hitRadius) {
+        const g = createSvgEl("g", {
+          class: "num-node",
+          "data-num": num
+        });
+
+        const halo = createSvgEl("circle", {
+          cx: 0,
+          cy: 0,
+          r: hitRadius,
+          class: "num-halo"
+        });
+
+        const hit = createSvgEl("circle", {
+          cx: 0,
+          cy: 0,
+          r: hitRadius + 4,
+          class: "num-hit"
+        });
+
+        const label = createSvgEl("text", {
+          x: 0,
+          y: 0,
+          class: "num-label",
+          fill: getNumberColor(num),
+          "font-size": fontSize
+        });
+        label.textContent = num;
+
+        g.appendChild(halo);
+        g.appendChild(label);
+        g.appendChild(hit);
+
+        g.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          handleNumberPress(num, g);
+        });
+
+        return g;
+      }
+
+      function positionAllRingItems() {
+        for (const ring of rings) {
+          for (const item of ring.items) {
+            const theta = ring.angle + item.baseAngle;
+            const x = CX + ring.radius * Math.cos(theta);
+            const y = CY + ring.radius * Math.sin(theta);
+            item.x = x;
+            item.y = y;
+            item.node.setAttribute("transform", `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
+          }
+        }
+      }
+
+      function handleNumberPress(num, node) {
+        if (gameState !== "playing") return;
+
+        if (num === nextNum) {
+          // Correct!
+          node.classList.add("done");
+          playSuccessTone(num);
+
+          if (num === 1) {
+            spawnBurst(CX, CY);
+          } else {
+            // Find current x,y for burst
+            for (const ring of rings) {
+              const found = ring.items.find((it) => it.num === num);
+              if (found) {
+                spawnBurst(found.x, found.y);
+                break;
+              }
+            }
+          }
+
+          if (nextNum === targetX) {
+            finishGame();
+          } else {
+            nextNum++;
+            updateHud();
+          }
+        } else {
+          // Wrong number
+          mistakes++;
+          playErrorTone();
+          const label = node.querySelector(".num-label");
+          label.classList.remove("shake");
+          void label.offsetWidth; // trigger reflow
+          label.classList.add("shake");
+        }
+      }
+
+      function updateHud() {
+        nextDisplay.textContent = gameState === "won" ? "Done!" : nextNum;
+        const completed = gameState === "won" ? targetX : nextNum - 1;
+        progressDisplay.textContent = `${completed} / ${targetX}`;
+        progressFill.style.width = `${(completed / targetX) * 100}%`;
+      }
+
+      function startGame() {
+        ensureAudio();
+        nextNum = 1;
+        mistakes = 0;
+        elapsedMs = 0;
+        buildBoard();
+        gameState = "playing";
+        startTime = performance.now();
+        timerDisplay.textContent = "00:00.0";
+        updateHud();
+        updateBestDisplay();
+        startOverlay.classList.add("hidden");
+        winOverlay.classList.add("hidden");
+      }
+
+      function finishGame() {
+        gameState = "won";
+        elapsedMs = performance.now() - startTime;
+        timerDisplay.textContent = formatTime(elapsedMs);
+        updateHud();
+        playWinFanfare();
+        launchConfetti();
+
+        const key = getBestKey(targetX);
+        const prevBest = localStorage.getItem(key);
+        let isNewBest = false;
+        if (!prevBest || elapsedMs < Number(prevBest)) {
+          localStorage.setItem(key, String(Math.round(elapsedMs)));
+          isNewBest = true;
+        }
+        updateBestDisplay();
+
+        newBestBadge.classList.toggle("hidden", !isNewBest);
+        winSubtitle.textContent = `You cleared numbers 1 to ${targetX}!`;
+        finalTimeEl.textContent = formatTime(elapsedMs);
+        finalMistakesEl.textContent = mistakes;
+        finalAvgEl.textContent = `${(elapsedMs / 1000 / targetX).toFixed(2)}s`;
+
+        setTimeout(() => {
+          winOverlay.classList.remove("hidden");
+        }, 320);
+      }
+
+      function resetToSetup() {
+        gameState = "idle";
+        nextNum = 1;
+        mistakes = 0;
+        elapsedMs = 0;
+        timerDisplay.textContent = "00:00.0";
+        buildBoard();
+        updateHud();
+        updateBestDisplay();
+        winOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+      }
+
+      // Main animation loop
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        // Rotate rings smoothly (even gently on start screen for visual appeal!)
+        const factor = gameState === "idle" ? 0.35 : gameState === "won" ? 0.25 : 1;
+        for (const ring of rings) {
+          ring.angle += ring.dir * ring.speed * speedMultiplier * factor * dt;
+        }
+        positionAllRingItems();
+
+        if (gameState === "playing") {
+          elapsedMs = now - startTime;
+          timerDisplay.textContent = formatTime(elapsedMs);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // Preset & Input handlers
+      function setTargetX(val) {
+        const clamped = Math.max(5, Math.min(90, Math.round(Number(val) || 40)));
+        targetX = clamped;
+        targetInput.value = clamped;
+        presetRow.querySelectorAll(".chip-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.val) === clamped);
+        });
+        buildBoard();
+        updateHud();
+        updateBestDisplay();
+      }
+
+      presetRow.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip-btn");
+        if (!btn) return;
+        setTargetX(btn.dataset.val);
+      });
+
+      targetInput.addEventListener("input", () => {
+        const val = Number(targetInput.value);
+        if (val >= 5 && val <= 90) {
+          targetX = Math.round(val);
+          presetRow.querySelectorAll(".chip-btn").forEach((btn) => {
+            btn.classList.toggle("active", Number(btn.dataset.val) === targetX);
+          });
+          buildBoard();
+          updateHud();
+          updateBestDisplay();
+        }
+      });
+
+      targetInput.addEventListener("blur", () => {
+        setTargetX(targetInput.value);
+      });
+
+      speedRow.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip-btn");
+        if (!btn) return;
+        speedMultiplier = Number(btn.dataset.speed);
+        speedRow.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+
+      startBtn.addEventListener("click", startGame);
+      resetBtn.addEventListener("click", resetToSetup);
+      playAgainBtn.addEventListener("click", resetToSetup);
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        soundOnIcon.style.display = muted ? "none" : "block";
+        soundOffIcon.style.display = muted ? "block" : "none";
+      });
+
+      // Lightweight Confetti Effect
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const cCtx = confettiCanvas.getContext("2d");
+      let confettiPieces = [];
+      let confettiRunning = false;
+
+      function launchConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const colors = ["#38bdf8", "#4ade80", "#facc15", "#f87171", "#a78bfa", "#ffffff"];
+        confettiPieces = Array.from({ length: 90 }, () => ({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -Math.random() * 13 - 4,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        }));
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(stepConfetti);
+        }
+      }
+
+      function stepConfetti() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiPieces = confettiPieces.filter((p) => p.life > 0.02 && p.y < confettiCanvas.height + 30);
+
+        for (const p of confettiPieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35; // gravity
+          p.rot += p.vRot;
+          p.life -= 0.008;
+
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.life);
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate(p.rot);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          cCtx.restore();
+        }
+
+        if (confettiPieces.length > 0) {
+          requestAnimationFrame(stepConfetti);
+        } else {
+          confettiRunning = false;
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      // Initialize
+      setTargetX(40);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
